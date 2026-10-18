@@ -22,3 +22,18 @@ Testler sahte Telegram istemcisiyle çevrimdışı çalışır. Canlı Telegram 
 - Gerçek AI yanıt servisi, kullanım sınırları ve hata yönetimi.
 - Satıştan önce açık hizmet kapsamı, onaylanmış fiyatlar, ödeme sağlayıcısı ve doğrulanmış üyelik akışı.
 - Test hesabında Telegram kabul testi ve yetkili ortamda tek süreç olarak çalıştırma.
+
+
+## Güvenli hata davranışı
+
+Token biçimi yerelde kontrol edilir; bu kontrol Telegram yetkisini doğrulamaz.
+İstemci tek iş parçacığında çalışır. Telegram/API/yanıt hatasında işlem durur,
+ham hata ve token yazdırılmaz; otomatik sonsuz yeniden deneme yapılmaz.
+Çıkış kodları: 0 normal durma, 1 çalışma/kapatma hatası, 2 yerel yapılandırma/bağımlılık hatası.
+Bu davranış için `polling(non_stop=False)` kullanılır; kütüphane bu API'yi kullanımdan kaldırılmış olarak işaretler.
+Sürüm yükseltmelerinde hata davranışı yeniden doğrulanmalıdır.
+
+Çevrimdışı testler için de bağımlılıkları yükleyin. Gerçek istemci testinde soket açılması
+engellenir; sahte mesajlar dağıtılır ve API hatası enjekte edilir. Gerçek token kullanılmaz.
+Üretime geçiş ayrıca insan onayı, test hesabında kabul, güvenli token saklama, tek süreç
+yönetimi ve sınırlı yeniden başlatma politikası gerektirir.

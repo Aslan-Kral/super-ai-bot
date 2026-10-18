@@ -5,7 +5,8 @@ import ai_bot
 
 
 class FakeBot:
-    def __init__(self, token):
+    def __init__(self, token, **options):
+        self.options = options
         self.token = token
         self.handlers = {}
         self.replies = []
@@ -28,13 +29,13 @@ class BotTests(unittest.TestCase):
                 ai_bot.create_bot(bot_factory=lambda _: self.fail("client created"))
 
     def test_env_token_and_handlers(self):
-        with patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "  sample-token  "}):
+        with patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "  123456:FAKE_TEST_TOKEN  "}):
             bot = ai_bot.create_bot(bot_factory=FakeBot)
-        self.assertEqual(bot.token, "sample-token")
+        self.assertEqual(bot.token, "123456:FAKE_TEST_TOKEN")
         self.assertEqual(set(bot.handlers), {("start", "help"), ("premium",), ("text",)})
 
     def test_commands_reply_without_claiming_ai_or_paid_activation(self):
-        bot = ai_bot.create_bot("sample-token", bot_factory=FakeBot)
+        bot = ai_bot.create_bot("123456:FAKE_TEST_TOKEN", bot_factory=FakeBot)
         bot.handlers[("start", "help")]("message")
         self.assertIn("henüz bağlı değildir", bot.replies[-1][1])
         bot.handlers[("premium",)]("message")
@@ -47,11 +48,11 @@ class BotTests(unittest.TestCase):
     def test_main_uses_polling_only_when_explicitly_started(self):
         with patch("ai_bot.create_bot") as factory:
             self.assertEqual(ai_bot.main(), 0)
-            factory.return_value.infinity_polling.assert_called_once_with(
-                timeout=20, long_polling_timeout=20)
+            factory.return_value.polling.assert_called_once_with(
+                non_stop=False, timeout=20, long_polling_timeout=20, logger_level=None)
 
     def test_bad_configuration_does_not_poll_or_expose_secret(self):
-        with patch("ai_bot.create_bot", side_effect=ValueError("secret-token")):
+        with patch("ai_bot.create_bot", side_effect=ai_bot.ConfigurationError("secret-token")):
             with patch("sys.stderr") as stderr:
                 self.assertEqual(ai_bot.main(), 2)
                 self.assertNotIn("secret-token", str(stderr.write.call_args_list))
@@ -59,3 +60,4 @@ class BotTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

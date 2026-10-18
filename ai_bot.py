@@ -1,16 +1,31 @@
 """Telegram command bot. AI replies and paid subscriptions are not implemented."""
+import logging
+import re
 import os
 import sys
 
 
+class ConfigurationError(ValueError):
+    """Invalid local configuration."""
+
+
+class SafePollingError(RuntimeError):
+    """Runtime failure with no upstream exception details."""
+
+
+class FailClosedHandler:
+    def handle(self, exception):
+        raise SafePollingError("Telegram işlemi durduruldu.") from None
+
+
 def create_bot(token=None, *, bot_factory=None):
     token = (token if token is not None else os.environ.get("TELEGRAM_BOT_TOKEN", "")).strip()
-    if not token:
-        raise ValueError("TELEGRAM_BOT_TOKEN ortam değişkenini ayarlayın.")
+    if not re.fullmatch(r"[0-9]+:[A-Za-z0-9_-]+", token):
+        raise ConfigurationError("TELEGRAM_BOT_TOKEN ortam değişkenini ayarlayın.")
     if bot_factory is None:
         from telebot import TeleBot
         bot_factory = TeleBot
-    bot = bot_factory(token)
+    bot = bot_factory(token, threaded=False, exception_handler=FailClosedHandler())
 
     @bot.message_handler(commands=["start", "help"])
     def start(message):
@@ -45,17 +60,36 @@ def create_bot(token=None, *, bot_factory=None):
 
 
 def main():
+    bot = None
+    logger = logging.getLogger("TeleBot")
+    previous_disabled = logger.disabled
+    logger.disabled = True
     try:
         bot = create_bot()
-    except ValueError:
+        bot.polling(non_stop=False, timeout=20, long_polling_timeout=20, logger_level=None)
+    except ConfigurationError:
         print("Bot başlatılamadı: TELEGRAM_BOT_TOKEN eksik veya geçersiz.", file=sys.stderr)
         return 2
     except ImportError:
         print("Bağımlılıklar eksik: pip install -r requirements.txt", file=sys.stderr)
         return 2
-    bot.infinity_polling(timeout=20, long_polling_timeout=20)
+    except KeyboardInterrupt:
+        return 0
+    except Exception:
+        print("Bot durduruldu: Telegram işlemi başarısız. Yapılandırmayı ve bağlantıyı kontrol edin.", file=sys.stderr)
+        return 1
+    finally:
+        if bot is not None:
+            try:
+                bot.stop_bot()
+            except Exception:
+                print("Bot kaynakları kapatılamadı.", file=sys.stderr)
+                logger.disabled = previous_disabled
+                return 1
+        logger.disabled = previous_disabled
     return 0
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
