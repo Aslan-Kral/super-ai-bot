@@ -66,7 +66,13 @@ def main():
     logger.disabled = True
     try:
         bot = create_bot()
-        bot.polling(non_stop=False, timeout=20, long_polling_timeout=20, logger_level=None)
+        bot.polling(
+            non_stop=False,
+            timeout=20,
+            long_polling_timeout=20,
+            logger_level=None,
+            allowed_updates=["message"],
+        )
     except ConfigurationError:
         print("Bot başlatılamadı: TELEGRAM_BOT_TOKEN eksik veya geçersiz.", file=sys.stderr)
         return 2

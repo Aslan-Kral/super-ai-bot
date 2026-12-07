@@ -5,6 +5,7 @@ Telegram komut botu. Bu sürümde yapay zekâ yanıt servisi, ödeme doğrulama 
 ## Yerel başlatma
 
 Python 3.10+ ile `pip install -r requirements.txt` çalıştırın.
+Bu dosya doğrudan ve dolaylı bağımlılıkların sürümlerini ve SHA-256 değerlerini sabitler.
 BotFather'dan aldığınız bot tokenını yerel `TELEGRAM_BOT_TOKEN` ortam değişkenine güvenli biçimde tanımlayın; tokenı koda, sohbete veya Git'e eklemeyin.
 Ardından `python ai_bot.py` çalıştırın. Aynı token için tek polling süreci kullanın.
 

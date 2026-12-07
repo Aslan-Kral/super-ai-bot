@@ -49,7 +49,12 @@ class BotTests(unittest.TestCase):
         with patch("ai_bot.create_bot") as factory:
             self.assertEqual(ai_bot.main(), 0)
             factory.return_value.polling.assert_called_once_with(
-                non_stop=False, timeout=20, long_polling_timeout=20, logger_level=None)
+                non_stop=False,
+                timeout=20,
+                long_polling_timeout=20,
+                logger_level=None,
+                allowed_updates=["message"],
+            )
 
     def test_bad_configuration_does_not_poll_or_expose_secret(self):
         with patch("ai_bot.create_bot", side_effect=ai_bot.ConfigurationError("secret-token")):
